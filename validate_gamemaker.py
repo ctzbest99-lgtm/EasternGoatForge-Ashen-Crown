@@ -78,7 +78,7 @@ for r in yyp['resources']:
                 errors.append(f"{n}: nine-slice not enabled")
     if p.startswith('objects/'):
         o = load(os.path.join(OUT, p)); dd = os.path.dirname(os.path.join(OUT, p))
-        MAP = {(0,0):'Create_0',(3,0):'Step_0',(3,1):'Step_1',(3,2):'Step_2',(7,2):'Other_2',(8,64):'Draw_64',(12,0):'CleanUp_0'}
+        MAP = {(0,0):'Create_0',(3,0):'Step_0',(3,1):'Step_1',(3,2):'Step_2',(7,2):'Other_2',(8,64):'Draw_64',(8,77):'Draw_77',(12,0):'CleanUp_0'}
         want = set(MAP[(e['eventType'], e['eventNum'])] for e in o['eventList'])
         have = set(f[:-4] for f in os.listdir(dd) if f.endswith('.gml'))
         if want != have: errors.append(f"{n}: events {sorted(want)} != files {sorted(have)}")
@@ -94,7 +94,7 @@ for fn in os.listdir(os.path.join(SRC, 'scripts')):
 EVENT_FILES = {
     'Create': 'Create_0', 'Step': 'Step_0', 'Begin_Step': 'Step_1',
     'End_Step': 'Step_2', 'Room_Start': 'Other_2', 'Clean_Up': 'CleanUp_0',
-    'Draw': 'Draw_0', 'Draw_GUI': 'Draw_64', 'Draw_64': 'Draw_64'
+    'Draw': 'Draw_0', 'Draw_GUI': 'Draw_64', 'Draw_64': 'Draw_64', 'Post_Draw': 'Draw_77'
 }
 for obj in sorted(os.listdir(os.path.join(SRC, 'objects'))):
     src_dir = os.path.join(SRC, 'objects', obj)
