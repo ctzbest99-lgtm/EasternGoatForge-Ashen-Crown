@@ -49,6 +49,11 @@ jobs:
       - name: Verify save migration fixtures and Chapter 1 quest wiring
         run: python3 tests/save_migration_test.py
 
+      # Display pipeline (whole-number scaling, Post-Draw presentation) and the dialogue
+      # opening guard; static only, because the GameMaker runtime is not available in CI.
+      - name: Check display and dialogue wiring
+        run: python3 tests/display_dialogue_regression_test.py
+
       # GML anonymous functions cannot read the enclosing function's `var` locals; this catches
       # that whole defect class, which stopped game startup in scr_item_finalize().
       - name: Check GML closure scope

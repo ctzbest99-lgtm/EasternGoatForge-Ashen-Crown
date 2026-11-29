@@ -1,6 +1,7 @@
 /// obj_game_controller : Begin Step
 /// Frame counter used by scr_input_block / scr_input_locked and dialogue open-frame guards.
 global.game.frame += 1;
+scr_display_tick(); // keep the whole-number scale/letterbox right after a resize or fullscreen toggle
 scr_save_tick_playtime();
 scr_dialogue_try_advance_queue();
 scr_ch1_quest_tick(); // Chapter 1 Find Mira stages (flag backfill, position, room)
