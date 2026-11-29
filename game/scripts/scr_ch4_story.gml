@@ -199,17 +199,19 @@ function scr_ch4_exit_script(_door) {
     if (_m.name != "to_approach") return false;
     if (!scr_flag_get("flag_caelan_recruited")) return false; // no handoff before the join
     if (scr_flag_get("flag_chapter4_complete")) return false; // afterwards it is a plain door
-    var _rm = _door.target_room;
-    var _spawn = _door.target_spawn;
+    // The handoff runs after the dialogue closes, i.e. outside this function, so the destination
+    // travels in a bound struct: a GML anonymous function does not capture `var` locals and would
+    // resolve _rm / _spawn on `self` instead of this function's scope.
+    var _handoff = { room_id: _door.target_room, spawn_name: _door.target_spawn };
     scr_dialogue_play(["HS_HANDOFF_01", "HS_HANDOFF_02", "HS_HANDOFF_03", "HS_HANDOFF_04",
-        "HS_HANDOFF_05", "HS_HANDOFF_06"], function() {
+        "HS_HANDOFF_05", "HS_HANDOFF_06"], method(_handoff, function() {
         scr_flag_set("flag_chapter4_complete");
         global.game.ch4_save_prompt_pending = true;
-        if (_rm != -1 && room_exists(_rm)) {
-            global.map_spawn_name = _spawn;
-            room_goto(_rm);
+        if (room_id != -1 && room_exists(room_id)) {
+            global.map_spawn_name = spawn_name;
+            room_goto(room_id);
         }
-    });
+    }));
     return true;
 }
 
