@@ -81,8 +81,18 @@ check("112 px" in title_draw and "1.75" in title_draw,
 # --- 6. The logo is centred by its rectangle, not by its origin ---------------------------
 check("floor(_lx - _lw * 0.5)" in title_draw, "logo is centred from sprite_get_width")
 check("sprite_get_xoffset(t_logo)" not in title_draw, "logo placement no longer depends on the sprite origin")
-check("draw_text_transformed(_lx, floor(logo_y), \"ASHEN CROWN\", 2 * _s, 2 * _s, 0);" in title_draw,
+check("draw_text_transformed(_lx, floor(logo_y * _s), \"ASHEN CROWN\", 2 * _s, 2 * _s, 0);" in title_draw,
       "fallback logo text is not clipped at the top")
+
+# --- 6b. The menu uses the 640 title art 1:1, so the logo is not a magnified 320 sprite ---
+title_create = read("game/objects/obj_title/Create.gml")
+check('hi_logo = scr_sprite_index("spr_logo_ashen_crown_640"' in title_create,
+      "the menu binds the 640 logo")
+check('layout_scale = _hi ? 2 : 1;' in title_create and 'display_set_gui_size(_w, _h);' in title_create,
+      "the menu doubles the layout into a 640x360 GUI")
+title_cleanup = read("game/objects/obj_title/Clean_Up.gml")
+check("display_set_gui_size(320, 180);" in title_cleanup,
+      "leaving the title restores the 320x180 game GUI")
 
 # --- 7. Dialogue opening guard does not depend on the global frame counter ---------------
 box_create = read("game/objects/obj_dialogue_box/Create.gml")
@@ -102,7 +112,10 @@ MIRRORS = {
     "game/scripts/scr_map_tilemaps.gml": "gamemaker/scripts/scr_map_tilemaps/scr_map_tilemaps.gml",
     "game/objects/obj_game_controller/Create.gml": "gamemaker/objects/obj_game_controller/Create_0.gml",
     "game/objects/obj_game_controller/Begin_Step.gml": "gamemaker/objects/obj_game_controller/Step_1.gml",
+    "game/objects/obj_title/Create.gml": "gamemaker/objects/obj_title/Create_0.gml",
+    "game/objects/obj_title/Step.gml": "gamemaker/objects/obj_title/Step_0.gml",
     "game/objects/obj_title/Draw_GUI.gml": "gamemaker/objects/obj_title/Draw_64.gml",
+    "game/objects/obj_title/Clean_Up.gml": "gamemaker/objects/obj_title/CleanUp_0.gml",
     "game/objects/obj_dialogue_box/Create.gml": "gamemaker/objects/obj_dialogue_box/Create_0.gml",
     "game/objects/obj_dialogue_box/Step.gml": "gamemaker/objects/obj_dialogue_box/Step_0.gml",
 }

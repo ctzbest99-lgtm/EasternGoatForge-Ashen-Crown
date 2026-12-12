@@ -1,4 +1,6 @@
 /// obj_title : Step
+// The GUI size and the art pair follow the mode, and the mouse is read through the GUI size.
+scr_title_sync_gui();
 var _s = layout_scale;
 scroll1 -= 0.05 * _s;
 scroll2 -= 0.1 * _s;

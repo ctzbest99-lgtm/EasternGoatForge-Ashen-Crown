@@ -1,21 +1,27 @@
 /// obj_title : Create
-/// Title screen + main menu. 320 assets if the GUI is under 480 px wide, otherwise 640
-/// (layout numbers doubled). Parallax is drawn in code so it does not depend on room layers.
+/// Title screen + main menu. The menu runs in a 640x360 GUI so the 640 title art is drawn
+/// 1:1: the logo keeps its size on the 320x180 design but every pixel is half as wide, so it
+/// no longer looks like a magnified 320 image. The settings, load and confirm panels keep the
+/// 320x180 GUI they were laid out for. Parallax is drawn in code, not room layers.
 scr_game_state_init();
 scr_ui_init();
 
-hires = (display_get_gui_width() >= 480);
-res = hires ? "640" : "320";
-layout_scale = hires ? 2 : 1;
-
-// Prefer native 640 assets when the GUI is large; fall back to 320 scaled 2× if a 640 sprite is missing.
-t_bg0 = scr_sprite_index("spr_menu_bg0_sky_" + res, "spr_menu_bg0_sky_320");
-t_bg1 = scr_sprite_index("spr_menu_bg1_hills_" + res, "spr_menu_bg1_hills_320");
-t_bg2 = scr_sprite_index("spr_menu_bg2_ruins_" + res, "spr_menu_bg2_ruins_320");
-t_bg3 = scr_sprite_index("spr_menu_bg3_foreground_" + res, "spr_menu_bg3_foreground_320");
-t_embers = scr_sprite_index("spr_menu_embers_" + res + "_strip24", "spr_menu_embers_320_strip24");
-t_logo = scr_sprite_index("spr_logo_ashen_crown_" + res, "spr_logo_ashen_crown_320");
-t_cursor = scr_sprite_index("spr_menu_cursor_" + res + "_strip4", "spr_menu_cursor_320_strip4");
+// Both art sets are bound here; scr_title_sync_gui() swaps in the pair for the current GUI.
+lo_bg0 = scr_sprite_index("spr_menu_bg0_sky_320");
+lo_bg1 = scr_sprite_index("spr_menu_bg1_hills_320");
+lo_bg2 = scr_sprite_index("spr_menu_bg2_ruins_320");
+lo_bg3 = scr_sprite_index("spr_menu_bg3_foreground_320");
+lo_embers = scr_sprite_index("spr_menu_embers_320_strip24");
+lo_logo = scr_sprite_index("spr_logo_ashen_crown_320");
+lo_cursor = scr_sprite_index("spr_menu_cursor_320_strip4");
+hi_bg0 = scr_sprite_index("spr_menu_bg0_sky_640", "spr_menu_bg0_sky_320");
+hi_bg1 = scr_sprite_index("spr_menu_bg1_hills_640", "spr_menu_bg1_hills_320");
+hi_bg2 = scr_sprite_index("spr_menu_bg2_ruins_640", "spr_menu_bg2_ruins_320");
+hi_bg3 = scr_sprite_index("spr_menu_bg3_foreground_640", "spr_menu_bg3_foreground_320");
+hi_embers = scr_sprite_index("spr_menu_embers_640_strip24", "spr_menu_embers_320_strip24");
+hi_logo = scr_sprite_index("spr_logo_ashen_crown_640", "spr_logo_ashen_crown_320");
+hi_cursor = scr_sprite_index("spr_menu_cursor_640_strip4", "spr_menu_cursor_320_strip4");
+layout_scale = 1;
 
 // Parallax scroll (pixels per frame at 60 fps): sky 0, hills -0.05, ruins -0.1, foreground -0.2.
 scroll0 = 0;
@@ -24,8 +30,8 @@ scroll2 = 0;
 scroll3 = 0;
 ember_f = 0;
 logo_alpha = 0;
-logo_y = 22 * layout_scale;
-logo_y_target = 6 * layout_scale;
+logo_y = 22;            // 320x180 design units; the draw multiplies by layout_scale
+logo_y_target = 6;
 options_alpha = 0;
 
 // The menu is the first thing the player sees; there is no "press any key" gate.
@@ -177,4 +183,24 @@ confirm_button_at = function(_mx, _my) {
     return -1;
 };
 
+/// One GUI space per title screen. The menu uses 640x360, where the 640 art is 1:1, so the
+/// logo is half as blocky at the same size. The panels use the 320x180 space their layout,
+/// their mouse rectangles and the shared save panel are authored in. Call this before input
+/// and before drawing: the mouse position is mapped through the GUI size.
+scr_title_sync_gui = function() {
+    var _hi = (mode == "menu");
+    var _w = _hi ? 640 : 320;
+    var _h = _hi ? 360 : 180;
+    if (display_get_gui_width() != _w) display_set_gui_size(_w, _h);
+    layout_scale = _hi ? 2 : 1;
+    t_bg0 = _hi ? hi_bg0 : lo_bg0;
+    t_bg1 = _hi ? hi_bg1 : lo_bg1;
+    t_bg2 = _hi ? hi_bg2 : lo_bg2;
+    t_bg3 = _hi ? hi_bg3 : lo_bg3;
+    t_embers = _hi ? hi_embers : lo_embers;
+    t_logo = _hi ? hi_logo : lo_logo;
+    t_cursor = _hi ? hi_cursor : lo_cursor;
+};
+
 refresh_saves();
+scr_title_sync_gui();
