@@ -104,7 +104,6 @@ EVENT_MAP = {
     'Step_2':    (3, 2,  'End_Step.gml'),
     'Other_2':   (7, 2,  'Room_Start.gml'),
     'Draw_64':   (8, 64, 'Draw_GUI.gml'),
-    'Draw_77':   (8, 77, 'Post_Draw.gml'),
     'CleanUp_0': (12, 0, 'Clean_Up.gml'),
 }
 FILE_TO_EVENT = {v[2]: k for k, v in EVENT_MAP.items()}

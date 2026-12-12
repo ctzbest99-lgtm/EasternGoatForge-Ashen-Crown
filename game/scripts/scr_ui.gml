@@ -8,74 +8,54 @@ function scr_ui_init() {
     scr_ui_fonts_init();
 }
 
-/// scr_display — 320×180 presentation shared by the title and the game.
-/// The game view is 320×180 and the GUI is authored at 320×180, so both must be shown at
-/// the same whole-number scale: a fractional scale splits pixels (blurred edges) or samples
-/// them unevenly (shimmering, "pixelated" art). The application surface is presented here
-/// instead of by the runner so fullscreen and resized windows letterbox on whole pixels.
+/// scr_display — whole-pixel presentation shared by the title and the game.
+/// The view is 640×360 and the GUI is authored at 320×180, so the two are whole-number multiples
+/// of each other. The engine keeps drawing the application surface and the GUI: this only turns
+/// texture filtering off and keeps a windowed session on a whole-number scale, so no code path
+/// can leave the screen undrawn.
+///
+/// Taking the surface over (application_surface_draw_enable(false) plus drawing it in Post-Draw)
+/// was tried and dropped. It needs the GUI re-mapped with display_set_gui_maximise(), which changes
+/// display_get_gui_width()/height() for every HUD that reads them, it needs the blend state handled
+/// by hand, and one missed Post-Draw frame leaves a black window. The gain over whole-number window
+/// scaling is only fullscreen on a monitor that is not a whole multiple of the view.
+
+#macro DISPLAY_VIEW_W 640
+#macro DISPLAY_VIEW_H 360
 
 function scr_display_init() {
-    display_set_gui_size(320, 180);
+    display_set_gui_size(320, 180);          // GUI design space (unchanged from before)
     gpu_set_texfilter(false);                // nearest-neighbour: never smooth pixel art
-    application_surface_draw_enable(false);  // Post-Draw presents it (see scr_display_draw_surface)
-    global.display_layout = undefined;
-    scr_display_refresh();
+    scr_display_fit_window();
 }
 
-/// Size of the surface being presented: the viewport (640×360) or the room for view-less rooms.
+/// Size of the game view: the application surface when it exists (the viewport: 640×360),
+/// otherwise the design size.
 function scr_display_source_size() {
     if (application_surface != -1 && surface_exists(application_surface)) {
         var _w = surface_get_width(application_surface);
         var _h = surface_get_height(application_surface);
         if (_w > 0 && _h > 0) return { w: _w, h: _h };
     }
-    return { w: 640, h: 360 };
+    return { w: DISPLAY_VIEW_W, h: DISPLAY_VIEW_H };
 }
 
-/// Recompute the whole-number scale and the centred letterbox rect for the current window.
-function scr_display_refresh() {
-    var _ww = max(1, window_get_width());
-    var _wh = max(1, window_get_height());
+/// Windowed mode only. The runner scales the surface to the window, and that scale is a whole
+/// number exactly when the window is a whole multiple of the view, so round a non-multiple window
+/// down to the nearest whole multiple (never below 1×) and centre it. Fullscreen is left alone: it
+/// always matches the monitor, and the runner letterboxes it because scale is "keep aspect".
+function scr_display_fit_window() {
+    if (window_get_fullscreen()) return;
     var _src = scr_display_source_size();
-    var _scale = max(1, floor(min(_ww / _src.w, _wh / _src.h)));
-    var _w = _src.w * _scale;
-    var _h = _src.h * _scale;
-    var _x = floor((_ww - _w) * 0.5);
-    var _y = floor((_wh - _h) * 0.5);
-    global.display_layout = {
-        x: _x, y: _y, w: _w, h: _h, scale: _scale,
-        win_w: _ww, win_h: _wh, src_w: _src.w, src_h: _src.h
-    };
-    // The GUI keeps its 320×180 design space; draw it at the same whole-number scale as the
-    // world and inside the same letterbox rect, so UI pixels and world pixels stay equal.
-    display_set_gui_maximise(_w / 320, _h / 180, _x, _y);
-}
-
-/// Cheap once-per-step check: fullscreen toggles and window resizes must never leave a
-/// fractional or mis-framed presentation behind.
-function scr_display_tick() {
-    if (!variable_global_exists("display_layout") || !is_struct(global.display_layout)) {
-        scr_display_refresh();
-        return;
+    var _ww = max(_src.w, window_get_width());
+    var _wh = max(_src.h, window_get_height());
+    var _k = max(1, floor(min(_ww / _src.w, _wh / _src.h)));
+    var _nw = _src.w * _k;
+    var _nh = _src.h * _k;
+    if (_nw != window_get_width() || _nh != window_get_height()) {
+        window_set_size(_nw, _nh);
+        window_center();
     }
-    var _l = global.display_layout;
-    var _src = scr_display_source_size();
-    if (_l.win_w != window_get_width() || _l.win_h != window_get_height()
-            || _l.src_w != _src.w || _l.src_h != _src.h) {
-        scr_display_refresh();
-    }
-}
-
-/// Post-Draw: the application surface at a whole-number scale, centred over black bars.
-function scr_display_draw_surface() {
-    if (!variable_global_exists("display_layout") || !is_struct(global.display_layout)) scr_display_refresh();
-    if (application_surface == -1 || !surface_exists(application_surface)) return;
-    var _l = global.display_layout;
-    draw_clear(c_black);
-    draw_set_alpha(1);
-    draw_set_colour(c_white);
-    gpu_set_texfilter(false);
-    draw_surface_stretched(application_surface, _l.x, _l.y, _l.w, _l.h);
 }
 
 function scr_ui_fonts_init() {

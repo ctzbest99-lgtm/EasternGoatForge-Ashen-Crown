@@ -82,7 +82,11 @@ if (mode == "menu") {
         draw_set_halign(fa_center);
         draw_set_alpha(options_alpha);
         draw_set_color(_col);
-        draw_text_transformed(_lx, _y, menu_labels[_i], 2 * _s, 2 * _s, 0); // whole-number glyph scale
+        // Whole-number glyph scale. At 2× the widest label ("Load Game", 56 px at 1×) is 112 px
+        // and spans x 104..216 inside the 64..256 panel, and its cursor sits at x 90 (panel 64),
+        // so it fits; 1.75× would be 98 px but turns the 6×10 glyph cells into 10.5×17.5 px and
+        // resamples every letter. Row pitch is 20 px against 16 px caps at 2×.
+        draw_text_transformed(_lx, _y, menu_labels[_i], 2 * _s, 2 * _s, 0);
         if (_selected && !_disabled) {
             draw_set_color(make_color_rgb(217, 184, 96));
             draw_rectangle((_lx - 62 * _s), (_y + 10 * _s), (_lx + 62 * _s), (_y + 11 * _s), false);
