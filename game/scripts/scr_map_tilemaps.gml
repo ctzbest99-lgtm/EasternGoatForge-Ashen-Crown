@@ -628,5 +628,7 @@ function scr_camera_follow_player() {
     if (_cy < 0) _cy = 0;
     if (_cx > _max_x) _cx = _max_x;
     if (_cy > _max_y) _cy = _max_y;
-    camera_set_view_pos(_cam, _cx, _cy);
+    // Whole-pixel camera: a fractional view position makes nearest sampling repeat/skip
+    // rows and columns (uneven, shimmering pixel art).
+    camera_set_view_pos(_cam, floor(_cx), floor(_cy));
 }

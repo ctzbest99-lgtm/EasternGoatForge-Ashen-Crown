@@ -476,6 +476,9 @@ function scr_dialogue_play(_node_ids, _on_finish = undefined) {
 function scr_dialogue_try_advance_queue() {
     scr_game_state_init();
     var _g = global.game;
+    // Recover from a box that vanished without its Clean Up. A stale dialogue_open flag
+    // would otherwise stop every later line from opening (including the opening GH_ARRIVAL).
+    if (_g.dialogue_open && !instance_exists(obj_dialogue_box)) _g.dialogue_open = false;
     if (_g.dialogue_open || instance_exists(obj_dialogue_box)) return;
     if (_g.battle_active || _g.transition_active) return;
 
