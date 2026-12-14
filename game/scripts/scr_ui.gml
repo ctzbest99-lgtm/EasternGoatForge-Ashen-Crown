@@ -4,8 +4,58 @@
 #macro UI_FONT_MAP " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
 
 function scr_ui_init() {
-    display_set_gui_size(320, 180);
+    scr_display_init();
     scr_ui_fonts_init();
+}
+
+/// scr_display — whole-pixel presentation shared by the title and the game.
+/// The view is 640×360 and the GUI is authored at 320×180, so the two are whole-number multiples
+/// of each other. The engine keeps drawing the application surface and the GUI: this only turns
+/// texture filtering off and keeps a windowed session on a whole-number scale, so no code path
+/// can leave the screen undrawn.
+///
+/// Taking the surface over (application_surface_draw_enable(false) plus drawing it in Post-Draw)
+/// was tried and dropped. It needs the GUI re-mapped with display_set_gui_maximise(), which changes
+/// display_get_gui_width()/height() for every HUD that reads them, it needs the blend state handled
+/// by hand, and one missed Post-Draw frame leaves a black window. The gain over whole-number window
+/// scaling is only fullscreen on a monitor that is not a whole multiple of the view.
+
+#macro DISPLAY_VIEW_W 640
+#macro DISPLAY_VIEW_H 360
+
+function scr_display_init() {
+    display_set_gui_size(320, 180);          // GUI design space (unchanged from before)
+    gpu_set_texfilter(false);                // nearest-neighbour: never smooth pixel art
+    scr_display_fit_window();
+}
+
+/// Size of the game view: the application surface when it exists (the viewport: 640×360),
+/// otherwise the design size.
+function scr_display_source_size() {
+    if (application_surface != -1 && surface_exists(application_surface)) {
+        var _w = surface_get_width(application_surface);
+        var _h = surface_get_height(application_surface);
+        if (_w > 0 && _h > 0) return { w: _w, h: _h };
+    }
+    return { w: DISPLAY_VIEW_W, h: DISPLAY_VIEW_H };
+}
+
+/// Windowed mode only. The runner scales the surface to the window, and that scale is a whole
+/// number exactly when the window is a whole multiple of the view, so round a non-multiple window
+/// down to the nearest whole multiple (never below 1×) and centre it. Fullscreen is left alone: it
+/// always matches the monitor, and the runner letterboxes it because scale is "keep aspect".
+function scr_display_fit_window() {
+    if (window_get_fullscreen()) return;
+    var _src = scr_display_source_size();
+    var _ww = max(_src.w, window_get_width());
+    var _wh = max(_src.h, window_get_height());
+    var _k = max(1, floor(min(_ww / _src.w, _wh / _src.h)));
+    var _nw = _src.w * _k;
+    var _nh = _src.h * _k;
+    if (_nw != window_get_width() || _nh != window_get_height()) {
+        window_set_size(_nw, _nh);
+        window_center();
+    }
 }
 
 function scr_ui_fonts_init() {

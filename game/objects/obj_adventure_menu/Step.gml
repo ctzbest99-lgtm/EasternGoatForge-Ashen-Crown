@@ -1,6 +1,11 @@
 /// obj_adventure_menu : Step
 scr_game_state_init();
-if (global.game.frame == opened_frame) exit; // the press that opened the menu cannot act in it
+// Skip exactly one Step so the input that opened the menu cannot also activate a row.
+// A one-Step latch is safe across new-game frame resets and controller recreation.
+if (just_opened) {
+    just_opened = false;
+    exit;
+}
 // Menu cues fire once per press; scr_input_*_pressed() is a read-only check.
 if (scr_input_up_pressed() || scr_input_down_pressed() || scr_input_left_pressed() || scr_input_right_pressed()) {
     scr_audio_sfx("menu_move", 0.02, 0.8);

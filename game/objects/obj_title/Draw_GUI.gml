@@ -16,7 +16,9 @@ var _draw_layer = function(_spr, _scroll) {
     if (!scr_sprite_is_valid(_spr)) return;
     var _w = sprite_get_width(_spr);
     if (_w <= 0) _w = 320 * layout_scale;
-    var _x = -(((_scroll mod _w) + _w) mod _w);
+    // Whole-pixel parallax: the scroll accumulates in fractions, but the layers must be drawn
+    // on whole pixels or every background pixel is resampled at a sub-pixel offset.
+    var _x = floor(-(((_scroll mod _w) + _w) mod _w));
     draw_sprite(_spr, 0, _x, 0);
     draw_sprite(_spr, 0, _x + _w, 0);
 };
@@ -37,14 +39,15 @@ if (scr_sprite_is_valid(t_embers)) {
 
 var _lx = 160 * _s;
 if (scr_sprite_is_valid(t_logo)) {
-    // Place the top-centre of the logo at (160, logo_y) even if the origin was left at 0,0.
-    var _lx2 = _lx + sprite_get_width(t_logo) * 0.5 - sprite_get_xoffset(t_logo);
-    var _ly2 = logo_y - sprite_get_yoffset(t_logo);
-    draw_sprite_ext(t_logo, 0, _lx2, _ly2, 1, 1, 0, c_white, logo_alpha);
+    // Centre the logo by its drawn rectangle. In the menu GUI this is the 640 art at 1:1, so
+    // the mark keeps its 501x143 pixels instead of being upscaled from the 320 sprite.
+    var _lw = sprite_get_width(t_logo);
+    draw_sprite_ext(t_logo, 0, floor(_lx - _lw * 0.5), floor(logo_y * _s), 1, 1, 0, c_white, logo_alpha);
 } else {
+    // Fallback text logo: valign top so it cannot be clipped off the top of the screen.
     draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    draw_text_transformed(_lx, logo_y, "ASHEN CROWN", 2 * _s, 2 * _s, 0);
+    draw_set_valign(fa_top);
+    draw_text_transformed(_lx, floor(logo_y * _s), "ASHEN CROWN", 2 * _s, 2 * _s, 0);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
@@ -79,14 +82,19 @@ if (mode == "menu") {
         draw_set_halign(fa_center);
         draw_set_alpha(options_alpha);
         draw_set_color(_col);
-        draw_text_transformed(_lx, _y, menu_labels[_i], 1.75 * _s, 1.75 * _s, 0);
+        // Whole-number glyph scale: 2× the 320x180 design (4× in the 640x360 menu GUI, the same
+        // size on screen). In design units the widest label ("Load Game", 56 px at 1×) is 112 px
+        // and spans x 104..216 inside the 64..256 panel, and its cursor sits at x 90 (panel 64),
+        // so it fits; 1.75× would be 98 px but turns the 6×10 glyph cells into 10.5×17.5 px and
+        // resamples every letter. Row pitch is 20 px against 16 px caps at 2×.
+        draw_text_transformed(_lx, _y, menu_labels[_i], 2 * _s, 2 * _s, 0);
         if (_selected && !_disabled) {
             draw_set_color(make_color_rgb(217, 184, 96));
             draw_rectangle((_lx - 62 * _s), (_y + 10 * _s), (_lx + 62 * _s), (_y + 11 * _s), false);
         }
 
         if (_selected && scr_sprite_is_valid(t_cursor) && options_alpha > 0.4) {
-            var _tw = string_width(menu_labels[_i]) * 1.75 * _s;
+            var _tw = string_width(menu_labels[_i]) * 2 * _s;
             var _cx = _lx - _tw * 0.5 - 14 * _s;
             var _cf = floor(current_time * 0.001 * 8) mod 4;
             draw_sprite(t_cursor, _cf, _cx, _y - 6 * _s);

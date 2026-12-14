@@ -48,3 +48,15 @@ jobs:
       # executable GML half (scr_save_migration_test) needs the GameMaker runtime and is NOT run here.
       - name: Verify save migration fixtures and Chapter 1 quest wiring
         run: python3 tests/save_migration_test.py
+
+      # Display pipeline and dialogue opening guard; static only, because GameMaker is not in CI.
+      - name: Check display and dialogue wiring
+        run: python3 tests/display_dialogue_regression_test.py
+
+      # GML anonymous functions cannot read the enclosing function's var locals.
+      - name: Check GML closure scope
+        run: python3 tests/gml_closure_scope_test.py
+
+      # Menu Create/Step events use a one-Step latch so the opening input cannot activate a row.
+      - name: Check menu-open input latch and source mirrors
+        run: python3 tests/menu_open_latch_regression_test.py

@@ -413,6 +413,44 @@ Listen to title, field, battle, boss and victory music; confirm ambience and eff
 Review every built room for tile seams, collision mismatch, spawn overlap and camera
 bounds. Capture screenshots for the PR, not as a substitute for playing.
 
+### 5.8 Display and window fit (2026-12-12 decision)
+
+The engine keeps drawing the application surface. The game view is 640x360 and the GUI
+is authored at 320x180, so the two are whole-number multiples of each other. Texture
+filtering is off. In a windowed session the window is fitted to a whole multiple of
+640x360 (1x, 2x, 3x ...), rounded down and centred.
+
+The application-surface takeover was built and then dropped (`fafe5883` added it,
+`c0e811d4` removed it). The takeover turned `application_surface_draw_enable` off and
+drew the surface by hand in Post-Draw. That makes every frame depend on one object and
+one event: a missed Post-Draw frame or an unset blend mode shows a black window. It also
+moved the GUI space away from 320x180 through `display_set_gui_maximise`, and five HUD
+objects read `display_get_gui_width/height`. Its only gain was a fullscreen image on a
+monitor that is not a whole multiple of the view. That gain did not justify the
+black-screen risk.
+
+**Known limit:** fullscreen on a monitor that is not a whole multiple of 640x360 (for
+example 1366x768 or 1600x900) will still look soft. The runner scales the surface to the
+screen and cannot snap it to whole pixels. This is accepted for now. A sharper picture
+on those monitors needs the takeover, or a different fullscreen mode.
+
+None of the checks below has been run in this workspace; there is no GameMaker IDE here.
+The owner must run all five in the IDE (GameMaker 2026.1.0.27, Runtime 2026.1.0.28):
+
+1. **Windowed fit.** Switch to windowed with Alt+Enter. The window is a whole multiple
+   of 640x360 and centred. Drag its edge smaller. The window snaps down to the nearest
+   whole multiple, does not crop and does not flicker.
+2. **Windowed crispness at 2x.** Play in a 1280x720 window. Sprites, text and the UI are
+   sharp, keep 16:9 and show no uneven stretch while the camera moves.
+3. **Fullscreen on a whole-multiple monitor.** Use 1920x1080 or 2560x1440. The image is
+   crisp, keeps 16:9 and has no black screen.
+4. **Fullscreen on a non-multiple monitor.** Use 1366x768 or 1600x900. Record how soft
+   the image is. There is no black screen and the game stays playable.
+5. **Logo and intro.** On the title at 2x, the ASHEN CROWN logo is centred and sharp, all
+   five labels fit inside the panel and the cursor does not touch the text. Then run the
+   intro. The confirm key advances each section once, the last section hands off to
+   gameplay, and the first gameplay press does not skip an NPC line.
+
 ---
 
 ## 6. Evidence log template

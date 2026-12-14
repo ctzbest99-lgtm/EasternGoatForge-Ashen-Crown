@@ -256,6 +256,30 @@ function scr_item_effect_schema() {
     };
 }
 
+/// Appends one effect struct to `_state.effects` unless an effect with the same
+/// scr_item_effect_key() is already recorded in `_state.seen`.
+/// The state is passed explicitly because a GML anonymous function does not capture the enclosing
+/// function's `var` locals: an unbound closure resolves such free names against `self` (the
+/// caller's instance), which crashed startup with
+/// "Variable obj_game_controller._seen not set before reading it".
+function scr_item_effect_add(_state, _effect_type, _props) {
+    var _e = { type: _effect_type };
+    if (is_struct(_props)) {
+        var _pnames = variable_struct_get_names(_props);
+        for (var _p = 0; _p < array_length(_pnames); _p++) _e[$ _pnames[_p]] = _props[$ _pnames[_p]];
+    }
+    var _ek = scr_item_effect_key(_e);
+    if (variable_struct_exists(_state.seen, _ek)) return;
+    _state.seen[$ _ek] = true;
+    array_push(_state.effects, _e);
+}
+
+/// Appends one human-readable validation message to `_state.errors`. Explicit state instead of a
+/// closure for the same reason as scr_item_effect_add().
+function scr_item_error_add(_state, _message) {
+    array_push(_state.errors, _message);
+}
+
 /// Build `stats` + `effects`, derive the aliases, and apply authored effects to the flat fields.
 /// Idempotent: re-running after the metadata pass never doubles a stat or an effect.
 function scr_item_finalize(_record) {
@@ -334,43 +358,35 @@ function scr_item_finalize(_record) {
         crit: _record.crit_bonus
     };
 
-    var _effects = [];
-    var _seen = {};
+    // Dedupe state for declared + derived effects. It is a struct, and every append goes through
+    // scr_item_effect_add(), because a GML anonymous function cannot read the enclosing
+    // function's `var` locals: the old closure resolved `_seen` / `_effects` on `self`
+    // (obj_game_controller) and crashed during scr_game_state_init.
+    var _effects_state = { seen: {}, effects: [] };
     for (var _i = 0; _i < array_length(_declared); _i++) {
         if (!is_struct(_declared[_i])) continue;
         var _key = scr_item_effect_key(_declared[_i]);
-        if (variable_struct_exists(_seen, _key)) continue;
-        _seen[$ _key] = true;
-        array_push(_effects, _declared[_i]);
+        if (variable_struct_exists(_effects_state.seen, _key)) continue;
+        _effects_state.seen[$ _key] = true;
+        array_push(_effects_state.effects, _declared[_i]);
     }
-    var _add_effect = function(_effect_type, _props) {
-        var _e = { type: _effect_type };
-        if (is_struct(_props)) {
-            var _pnames = variable_struct_get_names(_props);
-            for (var _p = 0; _p < array_length(_pnames); _p++) _e[$ _pnames[_p]] = _props[$ _pnames[_p]];
-        }
-        var _ek = scr_item_effect_key(_e);
-        if (variable_struct_exists(_seen, _ek)) return;
-        _seen[$ _ek] = true;
-        array_push(_effects, _e);
-    };
-    if (_record.heal > 0) _add_effect("healing", { value: _record.heal });
-    if (_record.mp_restore > 0) _add_effect("mp_restore", { value: _record.mp_restore });
-    if (_record.revive_pct > 0) _add_effect("revival", { value: round(_record.revive_pct * 100) });
-    if (_record.cures_poison) _add_effect("status_recovery", { status: "poison" });
+    if (_record.heal > 0) scr_item_effect_add(_effects_state, "healing", { value: _record.heal });
+    if (_record.mp_restore > 0) scr_item_effect_add(_effects_state, "mp_restore", { value: _record.mp_restore });
+    if (_record.revive_pct > 0) scr_item_effect_add(_effects_state, "revival", { value: round(_record.revive_pct * 100) });
+    if (_record.cures_poison) scr_item_effect_add(_effects_state, "status_recovery", { status: "poison" });
     if (is_struct(_record.elem_res)) {
         var _elements = variable_struct_get_names(_record.elem_res);
         for (var _er = 0; _er < array_length(_elements); _er++) {
-            _add_effect("elemental_resistance", { element: _elements[_er], value: _record.elem_res[$ _elements[_er]] });
+            scr_item_effect_add(_effects_state, "elemental_resistance", { element: _elements[_er], value: _record.elem_res[$ _elements[_er]] });
         }
     }
     if (is_struct(_record.status_res)) {
         var _statuses = variable_struct_get_names(_record.status_res);
         for (var _sr = 0; _sr < array_length(_statuses); _sr++) {
-            _add_effect("status_resistance", { status: _statuses[_sr], value: _record.status_res[$ _statuses[_sr]] });
+            scr_item_effect_add(_effects_state, "status_resistance", { status: _statuses[_sr], value: _record.status_res[$ _statuses[_sr]] });
         }
     }
-    _record.effects = _effects;
+    _record.effects = _effects_state.effects;
 
     _record.buy_price = max(0, _record.price);
     _record.unlock_act = clamp(floor(variable_struct_exists(_record, "act") ? _record.act : 0), 0, 8);
@@ -436,154 +452,153 @@ function scr_item_subcategory_for(_record) {
 /// Returns an array of human-readable errors. Registration keeps invalid records queryable but
 /// marks them `valid: false` and logs them; tools/equipment_check.py fails on the same rules.
 function scr_item_validate(_record) {
-    var _errors = [];
-    var _add = function(_message) { array_push(_errors, _message); };
-    if (!is_struct(_record)) { _add("record is not a struct"); return _errors; }
+    var _report = { errors: [] };
+    if (!is_struct(_record)) { scr_item_error_add(_report, "record is not a struct"); return _report.errors; }
 
     var _id = variable_struct_exists(_record, "item_id") ? string(_record.item_id) : "";
-    if (_id == "") _add("id is empty");
-    if (_id != string_lower(_id)) _add("id is not lowercase");
-    if (string_copy(_id, 1, 5) != "item_") _add("id does not start with item_");
-    if (string_pos(" ", _id) > 0) _add("id contains a space");
-    if (!variable_struct_exists(_record, "name") || string(_record.name) == "") _add("name is empty");
+    if (_id == "") scr_item_error_add(_report, "id is empty");
+    if (_id != string_lower(_id)) scr_item_error_add(_report, "id is not lowercase");
+    if (string_copy(_id, 1, 5) != "item_") scr_item_error_add(_report, "id does not start with item_");
+    if (string_pos(" ", _id) > 0) scr_item_error_add(_report, "id contains a space");
+    if (!variable_struct_exists(_record, "name") || string(_record.name) == "") scr_item_error_add(_report, "name is empty");
 
     var _category = variable_struct_exists(_record, "category") ? string(_record.category) : "";
-    if (!scr_item_list_has(scr_item_category_values(), _category)) _add("invalid category '" + _category + "'");
+    if (!scr_item_list_has(scr_item_category_values(), _category)) scr_item_error_add(_report, "invalid category '" + _category + "'");
 
     var _rarity = variable_struct_exists(_record, "rarity") ? string(_record.rarity) : "";
-    if (!scr_item_list_has(scr_item_rarity_values(), _rarity)) _add("invalid rarity '" + _rarity + "'");
+    if (!scr_item_list_has(scr_item_rarity_values(), _rarity)) scr_item_error_add(_report, "invalid rarity '" + _rarity + "'");
 
     var _description = variable_struct_exists(_record, "description") ? string(_record.description) : "";
-    if (_description == "") _add("description is empty");
+    if (_description == "") scr_item_error_add(_report, "description is empty");
     if (!variable_struct_exists(_record, "subcategory") || string(_record.subcategory) == "") {
-        _add("subcategory is empty");
+        scr_item_error_add(_report, "subcategory is empty");
     }
 
     var _equipment = (_category == "weapon" || _category == "armor" || _category == "accessory");
     var _slot = variable_struct_exists(_record, "equipment_slot") ? string(_record.equipment_slot) : "";
     if (_equipment) {
         if (!scr_item_list_has(["main_hand", "off_hand", "head", "body", "legs", "accessory"], _slot)) {
-            _add("invalid equipment slot '" + _slot + "'");
+            scr_item_error_add(_report, "invalid equipment slot '" + _slot + "'");
         }
     } else if (_slot != "") {
-        _add("non-equipment record has a slot");
+        scr_item_error_add(_report, "non-equipment record has a slot");
     }
 
     var _weapon_type = variable_struct_exists(_record, "weapon_type") ? string(_record.weapon_type) : "";
     var _cats = variable_struct_exists(_record, "weapon_categories") ? _record.weapon_categories : [];
     if (_category == "weapon") {
         if (!scr_item_list_has(scr_item_weapon_types(), _weapon_type) || _weapon_type == "shield") {
-            _add("invalid weapon_type '" + _weapon_type + "' for a weapon");
+            scr_item_error_add(_report, "invalid weapon_type '" + _weapon_type + "' for a weapon");
         }
-        if (_slot != "main_hand" && _slot != "off_hand") _add("weapon is not in a hand slot");
-        if (!is_array(_cats) || array_length(_cats) == 0) _add("weapon has no weapon_categories");
+        if (_slot != "main_hand" && _slot != "off_hand") scr_item_error_add(_report, "weapon is not in a hand slot");
+        if (!is_array(_cats) || array_length(_cats) == 0) scr_item_error_add(_report, "weapon has no weapon_categories");
     } else if (_category == "armor" && _slot == "off_hand") {
-        if (_weapon_type != "shield") _add("off-hand armor must be a shield");
+        if (_weapon_type != "shield") scr_item_error_add(_report, "off-hand armor must be a shield");
     } else if (_weapon_type != "") {
-        _add("non-weapon record has a weapon_type");
+        scr_item_error_add(_report, "non-weapon record has a weapon_type");
     }
     if (variable_struct_exists(_record, "two_handed") && _record.two_handed) {
-        if (_category != "weapon" || _slot != "main_hand") _add("two-handed item is not a main-hand weapon");
+        if (_category != "weapon" || _slot != "main_hand") scr_item_error_add(_report, "two-handed item is not a main-hand weapon");
     }
 
     if (!variable_struct_exists(_record, "stats") || !is_struct(_record.stats)) {
-        _add("stats struct is missing");
+        scr_item_error_add(_report, "stats struct is missing");
     } else {
         var _stat_keys = scr_item_stat_keys();
         for (var _s = 0; _s < array_length(_stat_keys); _s++) {
             var _sk = _stat_keys[_s];
-            if (!variable_struct_exists(_record.stats, _sk)) { _add("stat '" + _sk + "' is missing"); continue; }
+            if (!variable_struct_exists(_record.stats, _sk)) { scr_item_error_add(_report, "stat '" + _sk + "' is missing"); continue; }
             var _sv = _record.stats[$ _sk];
-            if (!scr_item_num_ok(_sv)) _add("stat '" + _sk + "' is not a finite number");
-            if (_sk == "crit" && (_sv < -1 || _sv > 1)) _add("crit must be a fraction between -1 and 1");
+            if (!scr_item_num_ok(_sv)) scr_item_error_add(_report, "stat '" + _sk + "' is not a finite number");
+            if (_sk == "crit" && (_sv < -1 || _sv > 1)) scr_item_error_add(_report, "crit must be a fraction between -1 and 1");
         }
     }
 
     if (!variable_struct_exists(_record, "effects") || !is_array(_record.effects)) {
-        _add("effects array is missing");
+        scr_item_error_add(_report, "effects array is missing");
     } else {
         var _schema = scr_item_effect_schema();
         var _types = variable_struct_get_names(_schema);
         for (var _e = 0; _e < array_length(_record.effects); _e++) {
             var _effect = _record.effects[_e];
-            if (!is_struct(_effect)) { _add("effect " + string(_e) + " is not a struct"); continue; }
+            if (!is_struct(_effect)) { scr_item_error_add(_report, "effect " + string(_e) + " is not a struct"); continue; }
             var _type = variable_struct_exists(_effect, "type") ? string(_effect.type) : "";
-            if (!scr_item_list_has(_types, _type)) { _add("unknown effect type '" + _type + "'"); continue; }
+            if (!scr_item_list_has(_types, _type)) { scr_item_error_add(_report, "unknown effect type '" + _type + "'"); continue; }
             var _required = _schema[$ _type];
             for (var _r = 0; _r < array_length(_required); _r++) {
                 if (!variable_struct_exists(_effect, _required[_r])) {
-                    _add("effect '" + _type + "' is missing '" + _required[_r] + "'");
+                    scr_item_error_add(_report, "effect '" + _type + "' is missing '" + _required[_r] + "'");
                 }
             }
             if (variable_struct_exists(_effect, "value") && !scr_item_num_ok(_effect.value)) {
-                _add("effect '" + _type + "' has a non-numeric value");
+                scr_item_error_add(_report, "effect '" + _type + "' has a non-numeric value");
             }
             if (variable_struct_exists(_effect, "element")) {
                 if (!scr_item_list_has(scr_item_element_values(), string(_effect.element))) {
-                    _add("effect '" + _type + "' has unknown element '" + string(_effect.element) + "'");
+                    scr_item_error_add(_report, "effect '" + _type + "' has unknown element '" + string(_effect.element) + "'");
                 }
             }
             if (variable_struct_exists(_effect, "status")) {
                 if (!scr_item_list_has(scr_item_status_values(), string(_effect.status))) {
-                    _add("effect '" + _type + "' has unknown status '" + string(_effect.status) + "'");
+                    scr_item_error_add(_report, "effect '" + _type + "' has unknown status '" + string(_effect.status) + "'");
                 }
             }
             if (_type == "stat_boost" && variable_struct_exists(_effect, "stat")) {
                 if (!scr_item_list_has(scr_item_stat_keys(), string(_effect.stat))) {
-                    _add("stat_boost has unknown stat '" + string(_effect.stat) + "'");
+                    scr_item_error_add(_report, "stat_boost has unknown stat '" + string(_effect.stat) + "'");
                 }
             }
             if (_type == "healing" || _type == "mp_restore") {
-                if (variable_struct_exists(_effect, "value") && _effect.value <= 0) _add(_type + " must be positive");
+                if (variable_struct_exists(_effect, "value") && _effect.value <= 0) scr_item_error_add(_report, _type + " must be positive");
             }
             if (_type == "revival" && variable_struct_exists(_effect, "value")) {
-                if (_effect.value <= 0 || _effect.value > 100) _add("revival must be between 0 and 100");
+                if (_effect.value <= 0 || _effect.value > 100) scr_item_error_add(_report, "revival must be between 0 and 100");
             }
             if (_type == "poison_chance" && variable_struct_exists(_effect, "value")) {
-                if (_effect.value < 0 || _effect.value > 100) _add("poison_chance must be between 0 and 100");
+                if (_effect.value < 0 || _effect.value > 100) scr_item_error_add(_report, "poison_chance must be between 0 and 100");
             }
             if (_type == "critical_bonus" && variable_struct_exists(_effect, "value")) {
-                if (_effect.value < -1 || _effect.value > 1) _add("critical_bonus must be a fraction");
+                if (_effect.value < -1 || _effect.value > 1) scr_item_error_add(_report, "critical_bonus must be a fraction");
             }
             if ((_type == "elemental_resistance" || _type == "status_resistance")
                     && variable_struct_exists(_effect, "value")) {
-                if (_effect.value < -100 || _effect.value > 100) _add(_type + " must be between -100 and 100");
+                if (_effect.value < -100 || _effect.value > 100) scr_item_error_add(_report, _type + " must be between -100 and 100");
             }
         }
     }
 
     var _buy = variable_struct_exists(_record, "buy_price") ? _record.buy_price : -1;
     var _sell = variable_struct_exists(_record, "sell_price") ? _record.sell_price : -1;
-    if (!scr_item_num_ok(_buy, 0, 10000000)) _add("buy_price is invalid");
-    if (!scr_item_num_ok(_sell, 0, 10000000)) _add("sell_price is invalid");
-    if (_record.sellable && _buy <= 0) _add("sellable record has no buy price");
-    if (_record.sellable && _sell > _buy) _add("sell_price is above buy_price");
-    if (!_record.sellable && _sell != 0) _add("unsellable record has a sell_price");
+    if (!scr_item_num_ok(_buy, 0, 10000000)) scr_item_error_add(_report, "buy_price is invalid");
+    if (!scr_item_num_ok(_sell, 0, 10000000)) scr_item_error_add(_report, "sell_price is invalid");
+    if (_record.sellable && _buy <= 0) scr_item_error_add(_report, "sellable record has no buy price");
+    if (_record.sellable && _sell > _buy) scr_item_error_add(_report, "sell_price is above buy_price");
+    if (!_record.sellable && _sell != 0) scr_item_error_add(_report, "unsellable record has a sell_price");
 
     if (!scr_item_num_ok(_record.unlock_act, 0, 8) || floor(_record.unlock_act) != _record.unlock_act) {
-        _add("unlock_act must be a whole number from 0 to 8");
+        scr_item_error_add(_report, "unlock_act must be a whole number from 0 to 8");
     }
-    if (!is_real(_record.stackable)) _add("stackable is not a boolean");
+    if (!is_real(_record.stackable)) scr_item_error_add(_report, "stackable is not a boolean");
     if (_record.stackable && _category != "consumable" && _category != "material") {
-        _add("non-stackable category marked stackable");
+        scr_item_error_add(_report, "non-stackable category marked stackable");
     }
     if (!_record.stackable && (_category == "consumable" || _category == "material")) {
-        _add("stackable category marked non-stackable");
+        scr_item_error_add(_report, "stackable category marked non-stackable");
     }
-    if ((_record.key_item || _record.unique) && _record.sellable) _add("key/unique record is sellable");
+    if ((_record.key_item || _record.unique) && _record.sellable) scr_item_error_add(_report, "key/unique record is sellable");
     if (is_array(_cats)) {
         for (var _wc = 0; _wc < array_length(_cats); _wc++) {
             if (!scr_item_list_has(scr_item_weapon_category_values(), string(_cats[_wc]))) {
-                _add("unknown weapon category '" + string(_cats[_wc]) + "'");
+                scr_item_error_add(_report, "unknown weapon category '" + string(_cats[_wc]) + "'");
             }
         }
-        if (array_length(_cats) > 0 && !_equipment) _add("non-equipment record has weapon_categories");
+        if (array_length(_cats) > 0 && !_equipment) scr_item_error_add(_report, "non-equipment record has weapon_categories");
     }
     if (variable_struct_exists(_record, "armor_class")) {
         var _ac = string(_record.armor_class);
-        if (_ac != "" && _ac != "light" && _ac != "medium" && _ac != "heavy") _add("invalid armor_class '" + _ac + "'");
+        if (_ac != "" && _ac != "light" && _ac != "medium" && _ac != "heavy") scr_item_error_add(_report, "invalid armor_class '" + _ac + "'");
     }
-    return _errors;
+    return _report.errors;
 }
 
 function scr_item_database() {

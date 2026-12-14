@@ -109,6 +109,18 @@ for obj in sorted(os.listdir(os.path.join(SRC, 'objects'))):
         elif open(os.path.join(src_dir, fn),'rb').read() != open(out_path,'rb').read():
             errors.append(f"object event {obj}/{fn} differs from {out_name}")
 
+# GML closures: an anonymous function does not capture the enclosing function's `var` locals, so
+# such a read resolves on `self` and stops the game with "Variable <object>._name not set before
+# reading it". scr_item_finalize() shipped that and broke startup, so check every GML file.
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from gml_scope import check_paths
+
+scope_paths = [os.path.join(root, fn) for root, dirs, files in os.walk(SRC)
+               for fn in files if fn.endswith('.gml')]
+scope_problems = check_paths(scope_paths)
+errors += scope_problems
+print(f"gml closures: {len(scope_paths)} files checked, {len(scope_problems)} outer-local read(s)")
+
 # datafiles identical
 n = 0
 for root, dirs, files in os.walk(os.path.join(SRC,'datafiles')):

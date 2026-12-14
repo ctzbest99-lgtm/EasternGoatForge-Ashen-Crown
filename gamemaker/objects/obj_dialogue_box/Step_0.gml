@@ -1,7 +1,13 @@
 /// obj_dialogue_box : Step
 /// Confirm advances one line; after the last line the box closes (see Clean Up for the unlock).
 /// With `choices` set (scr_dialogue_choice), the last line waits for a pick instead.
-if (global.game.frame == opened_frame) exit;
+// Skip exactly one Step so the confirm that opened the box cannot also advance it.
+// This used to compare global.game.frame, which soft-locks the intro whenever the frame
+// counter is not what the box expects (reset on New Game, duplicate controllers).
+if (just_opened) {
+    just_opened = false;
+    exit;
+}
 
 var _n_choices = is_array(choices) ? array_length(choices) : 0;
 if (_n_choices > 0 && line_index >= array_length(lines) - 1) {

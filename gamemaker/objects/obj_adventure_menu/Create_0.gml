@@ -5,7 +5,7 @@
 scr_game_state_init();
 scr_ui_init();
 global.game.menu_open = true;
-opened_frame = global.game.frame;
+just_opened = true; // skip only the opening Step; do not depend on the global frame counter
 scr_audio_sfx("menu_open", 0, 0.8); // the field menu opening
 
 mode = "list";        // "list" | "status" | "party" | "bestiary" | "quests"

@@ -1,5 +1,10 @@
 /// obj_inventory_menu : Step
-if (global.game.frame == opened_frame) exit; // the press that opened the menu cannot act in it
+// Skip exactly one Step so the input that opened the menu cannot also select a row.
+// A one-Step latch is safe across new-game frame resets and controller recreation.
+if (just_opened) {
+    just_opened = false;
+    exit;
+}
 var _close = scr_input_menu_pressed();
 
 if (mode == "target" || mode == "pick") {
