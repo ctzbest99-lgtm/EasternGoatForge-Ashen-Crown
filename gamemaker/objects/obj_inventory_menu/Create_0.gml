@@ -2,7 +2,7 @@
 scr_game_state_init();
 scr_ui_init();
 global.game.menu_open = true;
-opened_frame = global.game.frame;
+just_opened = true; // skip only the opening Step; do not depend on the global frame counter
 tab = 0;            // 0 Items, 1 Equip, 2 Key, 3 Materials
 mode = "list";      // "list" | "target" | "slots" | "pick"
 index = 0;
