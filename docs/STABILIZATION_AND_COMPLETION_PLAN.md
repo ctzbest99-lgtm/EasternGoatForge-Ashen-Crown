@@ -25,9 +25,10 @@ The recent PRs form a stacked chain. Their GitHub state must not be summarized s
 - **#52** was merged into `fix/yyp-load-record-v1`, not directly into main.
 - **#53** was merged into `fix/chapter-marker-quotes`, not directly into main.
 - **#54** was merged into `fix/item-finalize-scope`, not directly into main.
-- **#55** is open, based on `fix/item-finalize-scope`, with head `fix/stabilization-display-dialogue-logo`. It contains the follow-up display/window implementation and explicitly requires owner testing in GameMaker IDE 2026.1.0.27 / Runtime 2026.1.0.28.
+- **#55** is open and has been retargeted to `main`; head is `fix/stabilization-display-dialogue-logo`. It contains the six-commit / 46-file stabilization chain, including #52–#54, and is currently reported clean/mergeable. Its latest CI run #126 passed. It explicitly requires owner testing in GameMaker IDE 2026.1.0.27 / Runtime 2026.1.0.28 before merge.
+- **#58** is open, based on the #55 head branch, and adds a one-Step input latch to the Adventure and Inventory menus plus a source/mirror regression test. Its CI run #128 was in progress at the time of this update.
 
-Therefore, before any integration, compare the full #55 head against current `main`, confirm that #52–#54 are included exactly once, check for conflicts, and create one clearly based integration PR to `main`. Do not merge #55 as though its diff alone represents the entire stack. Do not force-push or rewrite shared branches.
+The #55 head is now the integration candidate against `main`; #58 is a child PR and must be reviewed/merged into the #55 head branch before the combined candidate is retested. Do not merge either into `main` before the owner completes the GameMaker IDE compile and runtime checklist. Do not force-push or rewrite shared branches.
 
 ## Status vocabulary
 
@@ -48,12 +49,12 @@ A merged source change may still be **NEEDS REVIEW** for runtime acceptance.
 
 - [ ] Record current `main` SHA and repository tree state.
 - [ ] Confirm #50 is present on main.
-- [ ] Compare #55 head with main; identify exactly which commits/files from #52–#54 are absent from main.
-- [ ] Confirm no duplicate commits or unrelated feature changes are included.
-- [ ] Check mergeability and CI on the complete integration candidate.
-- [ ] Produce a single integration PR targeting main, with a commit/PR map and no destructive history rewrite.
+- [x] Retarget #55 to main; it is now the integration PR for the #52–#55 stabilization chain.
+- [x] Confirm #55 is reported clean/mergeable and its CI run #126 passed.
+- [ ] Review #58 and merge it into the #55 head branch after its CI passes; then retest the combined candidate.
+- [ ] Recheck the full diff/ancestry and mergeability after #58 is included.
 
-**Acceptance:** One reviewable integration PR against main contains only the required stabilization chain; the diff and ancestry are documented.
+**Acceptance:** One reviewable integration PR against main contains the complete stabilization chain and menu input-latch follow-up; the diff and ancestry are documented. Owner IDE/runtime gate still required.
 
 ## FIX-002 — GameMaker 2026 project load and compile
 **Status: NEEDS REVIEW — loader repair merged; full IDE compile not evidenced**
@@ -101,9 +102,9 @@ A merged source change may still be **NEEDS REVIEW** for runtime acceptance.
 # Stage 1 — Player-facing gameplay defects (P0/P1)
 
 ## FIX-010 — Inventory navigation and item selection
-**Status: NEEDS REVIEW — owner-reported defect**
+**Status: IN PROGRESS — PR #58 adds menu-open latch hardening; runtime root cause not yet confirmed**
 
-Previously reported: inventory opens and displays items, but items cannot reliably be selected.
+Previously reported: inventory opens and displays items, but items cannot reliably be selected. Initial source inspection found that both Adventure and Inventory menus still used a global frame-counter equality guard while the dialogue system had moved to a one-Step latch. PR #58 replaces those guards in both menus, keeps source/generated mirrors synchronized, and adds a CI regression test. This is a defensively scoped candidate fix, not proof that it resolves the full player-reported symptom.
 
 - [ ] Reproduce on a clean save and a save with a populated inventory.
 - [ ] Verify up/down row navigation and wrap behavior.
@@ -362,7 +363,7 @@ Content work begins only after the build is stable enough to test. Each chapter 
 
 # Immediate execution order
 
-1. **FIX-001:** verify the PR stack and create a clean integration PR against main.
+1. **FIX-001:** review PR #58, include it in the #55 integration candidate, and confirm the complete diff against main.
 2. **FIX-002:** owner runs GameMaker IDE compile on the complete candidate; repair compiler errors only.
 3. **FIX-003/004:** verify startup, title, display and intro in the same session.
 4. **FIX-010/011/012:** reproduce and repair inventory selection, field item use and equipment interaction.
