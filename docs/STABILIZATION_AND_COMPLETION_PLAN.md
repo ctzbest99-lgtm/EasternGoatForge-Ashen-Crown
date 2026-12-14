@@ -25,10 +25,10 @@ The recent PRs form a stacked chain. Their GitHub state must not be summarized s
 - **#52** was merged into `fix/yyp-load-record-v1`, not directly into main.
 - **#53** was merged into `fix/chapter-marker-quotes`, not directly into main.
 - **#54** was merged into `fix/item-finalize-scope`, not directly into main.
-- **#55** is open and has been retargeted to `main`; head is `fix/stabilization-display-dialogue-logo`. It contains the six-commit / 46-file stabilization chain, including #52–#54, and is currently reported clean/mergeable. Its latest CI run #126 passed. It explicitly requires owner testing in GameMaker IDE 2026.1.0.27 / Runtime 2026.1.0.28 before merge.
-- **#58** is open, based on the #55 head branch, and adds a one-Step input latch to the Adventure and Inventory menus plus a source/mirror regression test. Its CI run #128 was in progress at the time of this update.
+- **#55** is open and retargeted to `main`; head is `fix/stabilization-display-dialogue-logo`. It contains the seven-commit / 55-file stabilization candidate, including #52–#54 and #58. It is reported clean/mergeable. CI #126 passed for the pre-#58 candidate and CI #128 passed for #58. Owner testing in GameMaker IDE 2026.1.0.27 / Runtime 2026.1.0.28 is still required before merge.
+- **#58** was merged into the #55 head branch (not main) after CI #128 passed. It replaces frame-counter menu-open guards with one-Step latches and adds source/mirror regression coverage.
 
-The #55 head is now the integration candidate against `main`; #58 is a child PR and must be reviewed/merged into the #55 head branch before the combined candidate is retested. Do not merge either into `main` before the owner completes the GameMaker IDE compile and runtime checklist. Do not force-push or rewrite shared branches.
+The #55 head is the single integration candidate against `main`. Do not merge it into `main` before the owner completes the GameMaker IDE compile and runtime checklist. Do not force-push or rewrite shared branches.
 
 ## Status vocabulary
 
@@ -51,8 +51,9 @@ A merged source change may still be **NEEDS REVIEW** for runtime acceptance.
 - [ ] Confirm #50 is present on main.
 - [x] Retarget #55 to main; it is now the integration PR for the #52–#55 stabilization chain.
 - [x] Confirm #55 is reported clean/mergeable and its CI run #126 passed.
-- [ ] Review #58 and merge it into the #55 head branch after its CI passes; then retest the combined candidate.
-- [ ] Recheck the full diff/ancestry and mergeability after #58 is included.
+- [x] Review #58 and merge it into the #55 head branch after CI #128 passed.
+- [x] Recheck the full diff/ancestry; #55 remains reported clean/mergeable with 7 commits and 55 changed files.
+- [ ] Owner tests the combined candidate in GameMaker IDE and records compile/runtime evidence.
 
 **Acceptance:** One reviewable integration PR against main contains the complete stabilization chain and menu input-latch follow-up; the diff and ancestry are documented. Owner IDE/runtime gate still required.
 
@@ -102,9 +103,9 @@ A merged source change may still be **NEEDS REVIEW** for runtime acceptance.
 # Stage 1 — Player-facing gameplay defects (P0/P1)
 
 ## FIX-010 — Inventory navigation and item selection
-**Status: IN PROGRESS — PR #58 adds menu-open latch hardening; runtime root cause not yet confirmed**
+**Status: NEEDS REVIEW — PR #58 merged into #55 integration branch; runtime selection not yet verified**
 
-Previously reported: inventory opens and displays items, but items cannot reliably be selected. Initial source inspection found that both Adventure and Inventory menus still used a global frame-counter equality guard while the dialogue system had moved to a one-Step latch. PR #58 replaces those guards in both menus, keeps source/generated mirrors synchronized, and adds a CI regression test. This is a defensively scoped candidate fix, not proof that it resolves the full player-reported symptom.
+Previously reported: inventory opens and displays items, but items cannot reliably be selected. Initial source inspection found that both Adventure and Inventory menus still used a global frame-counter equality guard while the dialogue system had moved to a one-Step latch. PR #58 replaces those guards in both menus, keeps source/generated mirrors synchronized, and adds a CI regression test. It is merged into the #55 integration branch; CI #128 passed. This is a defensively scoped fix, not proof that it resolves the full player-reported symptom.
 
 - [ ] Reproduce on a clean save and a save with a populated inventory.
 - [ ] Verify up/down row navigation and wrap behavior.
