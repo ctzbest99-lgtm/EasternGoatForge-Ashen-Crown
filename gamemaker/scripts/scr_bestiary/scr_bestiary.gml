@@ -228,52 +228,53 @@ function scr_bestiary_desc_fit(_desc, _max = 72) {
     return string_copy(_s, 1, _cut) + "...";
 }
 
-/// One-line description per enemy, kept inside the Bestiary pane's 72-character budget.
+/// One-line lore description per enemy, kept inside the Bestiary pane's 72-character budget.
+/// Each line adds a small world detail; deeper mysteries remain gated by the story.
 function scr_bestiary_desc(_enemy_id) {
     switch (string(_enemy_id)) {
-        case "bandit":                  return "A road bandit outside Greyhaven; fights with a cheap shot.";
-        case "fallen_knight":           return "A Fallen Knight in Watchtower plate; slow and hard to put down.";
-        case "ash_wolf":                return "A lean wolf of the ash fields and the old road.";
-        case "ashen_wretch":            return "A body that will not lie still.";
-        case "grave_spider":            return "A grave spider of the Watchtower; fast and venomous.";
-        case "hollow_soldier":          return "A Watchtower soldier's shape, still in its armor.";
-        case "ashbound_hunter":         return "An Ashbound hunter; it tracks the party and fears cold.";
-        case "emberwake":              return "A firebird of the Old Road; it fights with flame.";
-        case "crown_patrolman":         return "A Crown patrolman on the Millhaven road; spear and shield.";
-        case "crown_crossbowman":       return "A Crown crossbowman; holds the back rank.";
-        case "occupation_soldier":      return "A Crown occupation soldier at Wrenfield's checkpoints.";
-        case "bandit_veteran":          return "A bandit veteran of the Millhaven road.";
-        case "grey_ash_wolf":           return "A grey ash wolf of the Millhaven road.";
-        case "crown_sergeant":          return "A Crown sergeant holding the Wrenfield approach.";
-        case "blackguard":              return "The Watchtower's Blackguard; plate, blade and three phases.";
-        case "reeve_calder":            return "Wrenfield's occupation reeve; he yields and withdraws.";
-        case "dock_thug":               return "Hired muscle in Valemere's Lower City.";
-        case "cutpurse":                return "A Lower City cutpurse; lifts coin mid-fight.";
-        case "debt_collector":          return "A Lower City collector who works for the Debtman.";
-        case "debtman":                 return "The Lower City enforcer called the Debtman; he yields.";
-        case "ward_sentinel":           return "Architect stonework, still standing its watch.";
-        case "glyph_wisp":              return "A mote of old glyph-light; quick and fragile.";
-        case "aethari_automaton":       return "Architect clockwork, still doing work nobody needs.";
-        case "sanctuary_warden":        return "The Hollow Sanctuary's Warden; it guards the inner door.";
-        case "garrison_pikeman":        return "A Blackwood Road Garrison pikeman; reach and drill.";
-        case "garrison_field_surgeon":  return "The garrison's field surgeon; it mends the line mid-fight.";
-        case "garrison_knight":         return "A garrison knight; plate, shield and patience.";
-        case "commander_hailen":        return "Commander Hailen of the Blackwood Road Garrison.";
-        case "shade_stalker":           return "A Blackwood shade with claws; holy light cuts it.";
-        case "briar_hulk":              return "A thorn-grown hulk of the Blackwood; slow and hard to kill.";
-        case "lost_one":                return "A Lost One of the Blackwood; still facing the shrine.";
-        case "night_moth_swarm":        return "A cloud of Blackwood moths; their dust blinds and sleeps.";
-        case "door_warden":             return "An Architect door-warden; it does not speak.";
-        case "blackwood_matriarch":     return "The rooted matriarch of the glade; she does not yield.";
-        case "crown_guard_elite":       return "Crown Guard elite; clean plate and a guard detail.";
-        case "barrow_husk":             return "A body the barrow kept; slow and hard to put down.";
-        case "oath_iron":               return "Crown oath-work; it holds the barrow door shut.";
-        case "grave_moth":              return "A barrow moth; its dust brings blindness and sleep.";
-        case "magistrate_vell":         return "Coleford's magistrate; a career clerk who yields.";
-        case "barrow_warden":           return "A Crown construct set to keep the tomb shut.";
-        case "forgotten_king":          return "A king's corpse kept by oath-work in the tomb.";
-        case "burn_line_hulk":          return "The briar hulk that grew into Cinderhollow's burn line.";
-        case "door_warden_boss":        return "The Door Warden at the sealed Architect doors.";
+        case "bandit":                      return "Greyhaven's fires drew raiders to the abandoned Old Road.";
+        case "fallen_knight":               return "Old Watchtower plate marks a soldier left behind.";
+        case "ash_wolf":                    return "Ashfall has driven the old-road wolves from their usual trails.";
+        case "ashen_wretch":                return "A body that will not lie still; the Ash has changed it.";
+        case "grave_spider":                return "The Watchtower's neglected graves have become a hunting ground.";
+        case "hollow_soldier":              return "A soldier's shape remains where the Watchtower's watch failed.";
+        case "ashbound_hunter":             return "An Ash-touched tracker follows warmth through the borderlands.";
+        case "emberwake":                   return "The Old Road's firebird returns wherever flame takes hold.";
+        case "crown_patrolman":             return "The Crown still claims the Millhaven road as royal territory.";
+        case "crown_crossbowman":           return "A royal patrol's rear rank keeps the road under watch.";
+        case "bandit_veteran":              return "A veteran now raids the same roads once held by soldiers.";
+        case "grey_ash_wolf":               return "A pale wolf prowls the ash-marked roads near Millhaven.";
+        case "occupation_soldier":          return "Wrenfield's checkpoints show how occupation reaches daily life.";
+        case "crown_sergeant":              return "A Crown sergeant holds the approach to occupied Wrenfield.";
+        case "blackguard":                  return "The Watchtower's champion guards more than an abandoned tower.";
+        case "reeve_calder":                return "The Crown's reeve governs Wrenfield under occupation.";
+        case "dock_thug":                   return "Valemere's Lower City hires muscle where law holds little sway.";
+        case "cutpurse":                    return "In Valemere's Lower City, even a crowded street is unsafe.";
+        case "debt_collector":              return "The Debtman's collectors turn private debts into public fear.";
+        case "debtman":                     return "The Lower City's enforcer knows when to fight—and when to yield.";
+        case "ward_sentinel":               return "Architect stone still stands, keeping a watch its makers left.";
+        case "glyph_wisp":                  return "A drifting glyph-light hints at the power sealed in old stone.";
+        case "aethari_automaton":           return "An Architect machine still follows orders no one remembers.";
+        case "sanctuary_warden":            return "The Hollow Sanctuary's guardian bars the way to its inner door.";
+        case "garrison_pikeman":            return "Blackwood Road's garrison keeps its line with disciplined ranks.";
+        case "garrison_field_surgeon":      return "The garrison's surgeon keeps soldiers fighting far from home.";
+        case "garrison_knight":             return "A knight of the Blackwood Road Garrison holds the line.";
+        case "commander_hailen":            return "Hailen commands the Crown's garrison on Blackwood Road.";
+        case "shade_stalker":               return "A shade haunts Blackwood, where the forest hides old paths.";
+        case "briar_hulk":                  return "Blackwood's briars have grown into something that can hunt.";
+        case "lost_one":                    return "A Lost One still faces the shrine, as if awaiting an answer.";
+        case "night_moth_swarm":            return "Blackwood moths cloud the paths with blinding, sleeping dust.";
+        case "door_warden":                 return "An Architect guardian waits at a door built to remain shut.";
+        case "blackwood_matriarch":         return "The glade's rooted matriarch does not abandon her ground.";
+        case "crown_guard_elite":           return "The Crown reserves its finest guard for its most guarded places.";
+        case "barrow_husk":                 return "The barrow kept this body when the world moved on.";
+        case "oath_iron":                   return "Crown oath-work binds the barrow door against intruders.";
+        case "grave_moth":                  return "Barrow dust carries a sleep that outlasts the dead.";
+        case "magistrate_vell":             return "Coleford's magistrate serves the law—and knows when to yield.";
+        case "barrow_warden":               return "A Crown construct keeps watch over a tomb it cannot explain.";
+        case "forgotten_king":              return "A forgotten king remains bound beneath the barrow.";
+        case "burn_line_hulk":              return "Cinderhollow's burn line has twisted the briar hulk further.";
+        case "door_warden_boss":            return "The sealed Architect doors have a guardian of their own.";
     }
     return "No record yet.";
 }
